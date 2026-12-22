@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Act Normal - تصرف بطبيعية</title>
+<script>
+  (function() {
+    var s = document.createElement('script');
+    s.src = 'https://' + 'unpkg.com' + '/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onerror = function() {
+      var s2 = document.createElement('script');
+      s2.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/peerjs@1.5.4/dist/peerjs.min.js';
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s);
+  })();
+</script>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #0f172a; color: #f8fafc; overflow: hidden; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100%; height: 100%; background: #1e293b; }
+
+  .screen {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px; text-align: center;
+  }
+  .hidden { display: none !important; }
+
+  h1 { font-size: clamp(2rem, 5vw, 3.5rem); color: #38bdf8; text-shadow: 0 4px 20px rgba(56,189,248,0.4); margin-bottom: 10px; }
+  p.sub { color: #94a3b8; margin-bottom: 30px; font-size: 1.1rem; }
+
+  .btn-group { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 500px; }
+  button {
+    background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: 2px solid #38bdf8;
+    padding: 15px 28px; font-size: 1.2rem; font-weight: bold; border-radius: 14px; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+  }
+  button:active { transform: scale(0.95); }
+  button.secondary { background: linear-gradient(135deg, #334155, #1e293b); border-color: #64748b; }
+  button.success { background: linear-gradient(135deg, #16a34a, #15803d); border-color: #4ade80; }
+  button.danger { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #f87171; }
+
+  .card {
+    background: rgba(30, 41, 59, 0.9); border: 1px solid #334155; border-radius: 18px;
+    padding: 24px; width: 100%; max-width: 440px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  input {
+    width: 100%; padding: 14px; font-size: 1.6rem; text-align: center; letter-spacing: 6px;
+    border-radius: 12px; border: 2px solid #38bdf8; background: #0f172a; color: #fff;
+    margin: 15px 0; outline: none;
+  }
+  .code-box {
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 8px; color: #facc15;
+    background: #0f172a; padding: 12px 20px; border-radius: 12px; border: 2px dashed #facc15;
+    margin: 12px 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  }
+  .lobby-list { list-style: none; margin: 15px 0; text-align: right; }
+  .lobby-list li {
+    background: #0f172a; padding: 10px 14px; border-radius: 10px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155;
+  }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  .top-bar {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 12px; align-items: center; background: rgba(15, 23, 42, 0.85);
+    padding: 8px 18px; border-radius: 30px; border: 1px solid #334155; backdrop-filter: blur(6px);
+  }
+  .badge { font-weight: bold; font-size: 1rem; padding: 4px 10px; border-radius: 20px; }
+  .role-cop { background: #1d4ed8; color: #fff; }
+  .role-thief { background: #b91c1c; color: #fff; }
+  .timer { font-size: 1.2rem; font-weight: 800; color: #facc15; font-variant-numeric: tabular-nums; }
+  .steal-bar-wrap {
+    position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+    width: 240px; background: rgba(15,23,42,0.85); padding: 6px 10px; border-radius: 12px;
+    border: 1px solid #475569; text-align: center;
+  }
+  .steal-progress { height: 8px; background: #22c55e; border-radius: 6px; width: 100%; transition: width 0.1s linear; }
+
+  #minimap {
+    position: absolute; top: 12px; right: 12px; width: 140px; height: 140px;
+    background: rgba(15, 23, 42, 0.88); border: 2px solid #38bdf8; border-radius: 12px;
+  }
+
+  .quick-chat {
+    position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
+  }
+  .quick-chat button {
+    padding: 8px 12px; font-size: 0.95rem; border-radius: 10px; background: rgba(15,23,42,0.85);
+    border: 1px solid #475569; box-shadow: none;
+  }
+  .mic-btn { background: #dc2626 !important; border-color: #f87171 !important; }
+  .mic-btn.active { background: #16a34a !important; border-color: #4ade80 !important; }
+
+  #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+  #joystick-zone {
+    position: absolute; bottom: 25px; left: 25px; width: 140px; height: 140px;
+    background: rgba(255,255,255,0.08); border: 2px solid rgba(56,189,248,0.4);
+    border-radius: 50%; pointer-events: auto; touch-action: none;
+  }
+  #joystick-knob {
+    position: absolute; top: 50%; left: 50%; width: 56px; height: 56px;
+    background: rgba(56,189,248,0.8); border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .action-buttons {
+    position: absolute; bottom: 25px; right: 25px; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; pointer-events: auto;
+  }
+  .act-btn {
+    width: 74px; height: 74px; border-radius: 50%; font-size: 0.9rem; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(2, 132, 199, 0.85); border: 2px solid #7dd3fc; touch-action: manipulation;
+  }
+  .act-btn.main-act { grid-column: span 2; width: 160px; height: 68px; border-radius: 34px; background: rgba(220, 38, 38, 0.9); border-color: #fca5a5; font-size: 1.1rem; }
+
+  #toast {
+    position: fixed; top: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.95); color: #fff; padding: 10px 22px; border-radius: 20px;
+    font-weight: bold; z-index: 50; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  }
+</style>
+</head>
+<body>
+
+<div id="screen-device" class="screen">
+  <h1>🕵️ Act Normal</h1>
+  <p class="sub">تصرف بطبيعية داخل المكتب.. اسرق دون أن يكشفك الشرطي!</p>
+  <div class="btn-group">
+    <button onclick="selectDevice('mobile')">موبايل 📱</button>
+    <button onclick="selectDevice('pc')" class="secondary">حاسبة 💻</button>
+  </div>
+</div>
+
+<div id="screen-menu" class="screen hidden">
+  <h1>🕵️ Act Normal</h1>
+  <p class="sub">اختر نمط اللعب</p>
+  <div class="btn-group">
+    <button onclick="startSolo()" class="success">لعب فردي 👤</button>
+    <button onclick="openOnlineMenu()">غرفة جماعية أونلاين 🌐</button>
+  </div>
+  <br>
+  <button onclick="showScreen('screen-device')" class="secondary" style="font-size:0.9rem; padding:10px 18px;">تغيير الجهاز</button>
+</div>
+
+<div id="screen-online" class="screen hidden">
+  <div class="card">
+    <h2>غرفة جماعية أونلاين 🌐</h2>
+    <p class="sub" style="margin-bottom:15px;">العب مع أصدقائك بالصوت المباشر</p>
+    <div class="btn-group" style="flex-direction:column;">
+      <button onclick="createRoom()" class="success">إنشاء غرفة جديدة ➕</button>
+      <hr style="border-color:#334155; margin:8px 0;">
+      <input type="tel" id="join-code-input" maxlength="4" placeholder="أدخل كود الغرفة (4 أرقام)">
+      <button onclick="joinRoom()">الانضمام لغرفة 🚪</button>
+    </div>
+    <br>
+    <button onclick="showScreen('screen-menu')" class="secondary" style="width:100%;">رجوع</button>
+  </div>
+</div>
+
+<div id="screen-lobby" class="screen hidden">
+  <div class="card">
+    <h2>صالة الانتظار (Lobby)</h2>
+    <div class="code-box">
+      <span id="lobby-code">----</span>
+      <button onclick="copyCode()" style="padding:8px 14px; font-size:1rem;">نسخ 📋</button>
+    </div>
+    <button id="lobby-mic-btn" class="mic-btn" onclick="toggleMic()" style="width:100%; margin-bottom:10px;">🎤 المايكروفون: مكتوم</button>
+    <ul id="lobby-players" class="lobby-list"></ul>
+    <p id="lobby-status" style="color:#94a3b8; font-size:0.95rem; margin-bottom:12px;">في انتظار اللاعبين... (يُكمل الناقص بالبوتات)</p>
+    <button id="start-match-btn" onclick="hostStartMatch()" class="success hidden" style="width:100%; margin-bottom:8px;">بدء المباراة الآن 🚀</button>
+    <button onclick="leaveLobby()" class="danger" style="width:100%;">خروج من الغرفة</button>
+  </div>
+</div>
+
+<div id="screen-gameover" class="screen hidden">
+  <div class="card">
+    <h1 id="winner-title" style="font-size:2.2rem;">انتهت الجولة!</h1>
+    <p id="winner-desc" class="sub" style="margin-bottom:20px;"></p>
+    <div class="btn-group" style="flex-direction:column;">
+      <button id="rematch-btn" onclick="requestRematch()" class="success">🔄 إعادة الجولة</button>
+      <button onclick="exitToMenu()" class="danger">🚪 خروج</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="top-bar">
+    <span id="hud-role" class="badge role-thief">لص 🕵️</span>
+    <span id="hud-timer" class="timer">06:00</span>
+    <span id="hud-extra" class="badge" style="background:#334155;">المحاولات: 6</span>
+  </div>
+
+  <div id="steal-timer-box" class="steal-bar-wrap">
+    <div style="font-size:0.8rem; margin-bottom:4px;">مؤقت السرقة: <span id="steal-sec">30</span>ث</div>
+    <div id="steal-bar" class="steal-progress"></div>
+  </div>
+
+  <div class="quick-chat">
+    <button id="game-mic-btn" class="mic-btn" onclick="toggleMic()">🎤 كتم/فتح</button>
+    <button onclick="sendQuickChat('😂')">😂</button>
+    <button onclick="sendQuickChat('👀')">👀</button>
+    <button onclick="sendQuickChat('🏃‍♂️')">🏃‍♂️</button>
+    <button onclick="sendQuickChat('أنا بريء!')">أنا بريء!</button>
+  </div>
+
+  <canvas id="minimap" width="140" height="140"></canvas>
+</div>
+
+<div id="toast"></div>
+
+<div id="mobile-controls" class="hidden">
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <div class="action-buttons">
+    <button class="act-btn" id="btn-sprint">ركض 🏃</button>
+    <button class="act-btn" id="btn-disguise">تمويه 🎭</button>
+    <button class="act-btn main-act" id="btn-action">سرقة 💰</button>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+
+function playSound(type) {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+
+  if (type === 'steal') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.15);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now); osc.stop(now + 0.18);
+  } else if (type === 'catch') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+    osc.start(now); osc.stop(now + 0.36);
+  } else if (type === 'alarm') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(750, now);
+    osc.frequency.setValueAtTime(950, now + 0.12);
+    osc.frequency.setValueAtTime(750, now + 0.24);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    osc.start(now); osc.stop(now + 0.4);
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = '0', 2600);
+}
+
+let deviceMode = 'pc';
+let gameMode = 'solo';
+let isHost = true;
+let roomCode = '';
+let peer = null;
+let connections = {};
+let mediaCalls = {};
+let localStream = null;
+let micEnabled = false;
+let myId = 'player_0';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  if (id) document.getElementById(id).classList.remove('hidden');
+}
+
+function selectDevice(mode) {
+  initAudio();
+  deviceMode = mode;
+  showScreen('screen-menu');
+}
+
+const PEER_PREFIX = 'ACTNORMAL_OFFICE_9921_';
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:' + 'google.com' + ':19302' },
+    { urls: 'stun:' + 'google.com' + ':19302' }
+  ]
+};
+
+async function initMicStream() {
+  if (localStream) return true;
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream.getAudioTracks().forEach(t => t.enabled = false);
+    return true;
+  } catch (e) {
+    showToast('تعذر الوصول للمايكروفون (افتح اللعبة عبر رابط https)');
+    return false;
+  }
+}
+
+async function toggleMic() {
+  const ok = await initMicStream();
+  if (!ok) return;
+  micEnabled = !micEnabled;
+  localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+  updateMicButtons();
+
+  if (micEnabled && peer) {
+    Object.keys(connections).forEach(pid => {
+      if (!mediaCalls[pid]) {
+        const call = peer.call(pid, localStream);
+        if (call) {
+          call.on('stream', rs => attachAudioStream(rs, pid));
+          mediaCalls[pid] = call;
+        }
+      }
+    });
+  }
+}
+
+function updateMicButtons() {
+  const b1 = document.getElementById('lobby-mic-btn');
+  const b2 = document.getElementById('game-mic-btn');
+  if (micEnabled) {
+    b1.textContent = '🎤 المايكروفون: مفتوح';
+    b1.classList.add('active');
+    b2.textContent = '🎤 مفتوح';
+    b2.classList.add('active');
+  } else {
+    b1.textContent = '🎤 المايكروفون: مكتوم';
+    b1.classList.remove('active');
+    b2.textContent = '🎤 مكتوم';
+    b2.classList.remove('active');
+  }
+}
+
+function attachAudioStream(remoteStream, peerId) {
+  let audio = document.getElementById('audio_' + peerId);
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'audio_' + peerId;
+    audio.autoplay = true;
+    audio.setAttribute('playsinline', 'true');
+    document.body.appendChild(audio);
+  }
+  audio.srcObject = remoteStream;
+  audio.play().catch(() => {});
+}
+
+function setupPeerEvents() {
+  if (!peer) return;
+  peer.on('call', async call => {
+    await initMicStream();
+    call.answer(localStream || undefined);
+    call.on('stream', remoteStream => attachAudioStream(remoteStream, call.peer));
+    mediaCalls[call.peer] = call;
+  });
+
+  peer.on('connection', conn => {
+    if (!isHost) return;
+    if (Object.keys(connections).length >= 3) { conn.close(); return; }
+    registerConnection(conn);
+  });
+}
+
+function registerConnection(conn) {
+  connections[conn.peer] = conn;
+  conn.on('open', async () => {
+    await initMicStream();
+    if (localStream) {
+      const call = peer.call(conn.peer, localStream);
+      if (call) {
+        call.on('stream', rs => attachAudioStream(rs, conn.peer));
+        mediaCalls[conn.peer] = call;
+      }
+    }
+    if (isHost) broadcastLobby();
+  });
+  conn.on('data', data => handleNetworkData(conn.peer, data));
+  conn.on('close', () => {
+    delete connections[conn.peer];
+    delete mediaCalls[conn.peer];
+    if (isHost) broadcastLobby();
+  });
+}
+
+function openOnlineMenu() {
+  showScreen('screen-online');
+}
+
+function createRoom() {
+  if (typeof Peer === 'undefined') {
+    showToast('جاري تحميل الاتصال، انتظر ثانية وحاول مجدداً...');
+    return;
+  }
+  gameMode = 'online';
+  isHost = true;
+  roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+  document.getElementById('lobby-code').textContent = roomCode;
+  document.getElementById('start-match-btn').classList.remove('hidden');
+  document.getElementById('lobby-status').textContent = 'جاري الاتصال بالسيرفر...';
+  showScreen('screen-lobby');
+  renderLobbyList([myId]);
+
+  if (peer) peer.destroy();
+  peer = new Peer(PEER_PREFIX + roomCode, { debug: 1, config: ICE_CONFIG });
+  peer.on('open', id => {
+    myId = id;
+    document.getElementById('lobby-status').textContent = 'الغرفة جاهزة! شارك الكود مع أصدقائك';
+    broadcastLobby();
+  });
+  peer.on('error', () => {
+    document.getElementById('lobby-status').textContent = 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت أو أعد المحاولة';
+  });
+  setupPeerEvents();
+}
+
+function joinRoom() {
+  if (typeof Peer === 'undefined') {
+    showToast('جاري تحميل الاتصال، انتظر ثانية وحاول مجدداً...');
+    return;
+  }
+  const code = document.getElementById('join-code-input').value.trim();
+  if (code.length !== 4) { showToast('أدخل كوداً من 4 أرقام'); return; }
+  gameMode = 'online';
+  isHost = false;
+  roomCode = code;
+  document.getElementById('lobby-code').textContent = roomCode;
+  document.getElementById('start-match-btn').classList.add('hidden');
+  document.getElementById('lobby-status').textContent = 'جاري الانضمام للغرفة...';
+  showScreen('screen-lobby');
+
+  if (peer) peer.destroy();
+  peer = new Peer({ debug: 1, config: ICE_CONFIG });
+  peer.on('open', id => {
+    myId = id;
+    const hostConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+    registerConnection(hostConn);
+    document.getElementById('lobby-status').textContent = 'تم الاتصال! بانتظار المضيف لبدء المباراة';
+  });
+  peer.on('error', () => {
+    document.getElementById('lobby-status').textContent = 'لم يتم العثور على الغرفة أو الكود خطأ';
+  });
+  setupPeerEvents();
+}
+
+function copyCode() {
+  navigator.clipboard?.writeText(roomCode);
+  showToast('تم نسخ الكود: ' + roomCode);
+}
+
+function broadcastLobby() {
+  const peers = [myId, ...Object.keys(connections)];
+  renderLobbyList(peers);
+  broadcast({ type: 'lobby', peers });
+}
+
+function renderLobbyList(peers) {
+  const ul = document.getElementById('lobby-players');
+  ul.innerHTML = '';
+  peers.forEach((p, idx) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>لاعب #${idx + 1} ${p === myId ? '(أنت)' : ''}</span><span>${idx === 0 ? '👑 المضيف' : '✅ متصل'}</span>`;
+    ul.appendChild(li);
+  });
+  for (let i = peers.length; i < 4; i++) {
+    const li = document.createElement('li');
+    li.style.opacity = '0.6';
+    li.innerHTML = `<span>بوت ذكي #${i + 1}</span><span>🤖 تلقائي</span>`;
+    ul.appendChild(li);
+  }
+}
+
+function leaveLobby() {
+  if (peer) peer.destroy();
+  connections = {};
+  mediaCalls = {};
+  showScreen('screen-menu');
+}
+
+function broadcast(msg) {
+  Object.values(connections).forEach(c => { if (c.open) c.send(msg); });
+}
+// ==================== الخريطة الضخمة 3600x3600 والأثاث ====================
+const MAP_SIZE = 3600;
+const walls = [];
+const furniture = [];
+const items = [];
+const zones = [
+  { x: 400, y: 400 }, { x: 1800, y: 400 }, { x: 3100, y: 400 },
+  { x: 400, y: 1800 }, { x: 1800, y: 1800 }, { x: 3100, y: 1800 },
+  { x: 400, y: 3100 }, { x: 1800, y: 3100 }, { x: 3100, y: 3100 }
+];
+
+function buildOfficeMap() {
+  walls.length = 0;
+  furniture.length = 0;
+  items.length = 0;
+
+  const T = 60;
+  walls.push({ x: 0, y: 0, w: MAP_SIZE, h: T });
+  walls.push({ x: 0, y: MAP_SIZE - T, w: MAP_SIZE, h: T });
+  walls.push({ x: 0, y: 0, w: T, h: MAP_SIZE });
+  walls.push({ x: MAP_SIZE - T, y: 0, w: T, h: MAP_SIZE });
+
+  const dividers = [1200, 2400];
+  dividers.forEach(pos => {
+    walls.push({ x: 60, y: pos - 20, w: 420, h: 40 });
+    walls.push({ x: 740, y: pos - 20, w: 920, h: 40 });
+    walls.push({ x: 1920, y: pos - 20, w: 920, h: 40 });
+    walls.push({ x: 3100, y: pos - 20, w: 440, h: 40 });
+
+    walls.push({ x: pos - 20, y: 60, w: 40, h: 420 });
+    walls.push({ x: pos - 20, y: 740, w: 40, h: 920 });
+    walls.push({ x: pos - 20, y: 1920, w: 40, h: 920 });
+    walls.push({ x: pos - 20, y: 3100, w: 40, h: 440 });
+  });
+
+  const deskSpots = [];
+  zones.forEach((z, idx) => {
+    for (let r = -1; r <= 1; r += 2) {
+      for (let c = -1; c <= 1; c += 2) {
+        const fx = z.x + c * 260 - 70;
+        const fy = z.y + r * 240 - 45;
+        furniture.push({ type: 'desk', x: fx, y: fy, w: 140, h: 90, color: '#78350f' });
+        deskSpots.push({ x: fx + 70, y: fy + 45 });
+      }
+    }
+    if (idx % 2 === 0) {
+      furniture.push({ type: 'meeting', x: z.x - 110, y: z.y - 60, w: 220, h: 120, color: '#92400e' });
+      deskSpots.push({ x: z.x - 50, y: z.y });
+      deskSpots.push({ x: z.x + 50, y: z.y });
+    } else {
+      furniture.push({ type: 'sofa', x: z.x - 90, y: z.y - 35, w: 180, h: 70, color: '#1d4ed8' });
+    }
+    furniture.push({ type: 'cabinet', x: z.x - 440, y: z.y - 440, w: 90, h: 50, color: '#475569' });
+    furniture.push({ type: 'plant', x: z.x + 410, y: z.y - 410, w: 48, h: 48, color: '#15803d' });
+    furniture.push({ type: 'plant', x: z.x - 410, y: z.y + 410, w: 48, h: 48, color: '#16a34a' });
+  });
+
+  const itemIcons = ['💎', '💻', '📁', '⌚', '🔑', '💰', '📱', '🏆'];
+  for (let i = 0; i < 55; i++) {
+    const spot = deskSpots[i % deskSpots.length];
+    const offsetX = ((i * 37) % 80) - 40;
+    const offsetY = ((i * 53) % 40) - 20;
+    items.push({
+      id: i,
+      x: spot.x + offsetX,
+      y: spot.y + offsetY,
+      icon: itemIcons[i % itemIcons.length]
+    });
+  }
+}
+
+function respawnItemFarFrom(item, px, py) {
+  const tables = furniture.filter(f => f.type === 'desk' || f.type === 'meeting');
+  let best = tables[Math.floor(Math.random() * tables.length)];
+  for (let tries = 0; tries < 10; tries++) {
+    const cand = tables[Math.floor(Math.random() * tables.length)];
+    if (Math.hypot(cand.x - px, cand.y - py) > 900) { best = cand; break; }
+  }
+  item.x = best.x + 25 + Math.random() * (best.w - 50);
+  item.y = best.y + 20 + Math.random() * (best.h - 40);
+}
+
+// ==================== التصادم والانزلاق السلس Circle-to-AABB ====================
+function resolveCollisions(ent) {
+  const r = 22;
+  const obstacles = [...walls, ...furniture];
+  for (let i = 0; i < obstacles.length; i++) {
+    const b = obstacles[i];
+    const closestX = Math.max(b.x, Math.min(ent.x, b.x + b.w));
+    const closestY = Math.max(b.y, Math.min(ent.y, b.y + b.h));
+    const dx = ent.x - closestX;
+    const dy = ent.y - closestY;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < r * r) {
+      const dist = Math.sqrt(distSq) || 0.001;
+      const overlap = r - dist;
+      ent.x += (dx / dist) * overlap;
+      ent.y += (dy / dist) * overlap;
+    }
+  }
+  if (!Number.isFinite(ent.x) || !Number.isFinite(ent.y)) { ent.x = 1800; ent.y = 1800; }
+  ent.x = Math.max(95, Math.min(MAP_SIZE - 95, ent.x));
+  ent.y = Math.max(95, Math.min(MAP_SIZE - 95, ent.y));
+}
+
+// ==================== الكيانات: اللاعبون والـ 12 NPC ====================
+const SHIRT_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#84cc16'];
+const HAT_TYPES = ['none', 'cap', 'beanie', 'fedora'];
+
+let players = [];
+let npcs = [];
+let roundTime = 360;
+let copAttempts = 6;
+let gameRunning = false;
+let lastFrame = 0;
+
+function randomAppearance(seed) {
+  return {
+    color: SHIRT_COLORS[seed % SHIRT_COLORS.length],
+    hat: HAT_TYPES[seed % HAT_TYPES.length],
+    glasses: seed % 2 === 0
+  };
+}
+
+function createNPCs() {
+  npcs = [];
+  for (let i = 0; i < 12; i++) {
+    const z = zones[i % zones.length];
+    npcs.push({
+      id: 'npc_' + i,
+      x: z.x + ((i % 3) - 1) * 140,
+      y: z.y + ((i % 2) * 140 - 70),
+      vx: 0, vy: 0,
+      state: 'walk',
+      timer: 1 + Math.random() * 3,
+      appearance: randomAppearance(i + 3)
+    });
+  }
+}
+
+function startSolo() {
+  gameMode = 'solo';
+  isHost = true;
+  myId = 'player_0';
+  initMatch([myId, 'bot_1', 'bot_2', 'bot_3']);
+}
+
+function hostStartMatch() {
+  if (!isHost) return;
+  const ids = [myId, ...Object.keys(connections)];
+  while (ids.length < 4) ids.push('bot_' + ids.length);
+  initMatch(ids);
+  broadcast({ type: 'start', players, items, npcs });
+}
+
+function initMatch(ids) {
+  buildOfficeMap();
+  createNPCs();
+  roundTime = 360;
+  copAttempts = 6;
+
+  const copIndex = Math.floor(Math.random() * ids.length);
+  players = ids.map((id, idx) => {
+    const z = zones[(idx * 2 + 1) % zones.length];
+    const isBot = id.startsWith('bot_');
+    return {
+      id,
+      isBot,
+      role: idx === copIndex ? 'cop' : 'thief',
+      x: z.x,
+      y: z.y,
+      stealTimer: 30,
+      exposed: false,
+      chatBubble: '',
+      chatTimer: 0,
+      appearance: randomAppearance(idx + 1),
+      aiTargetX: z.x,
+      aiTargetY: z.y,
+      aiTimer: 1
+    };
+  });
+
+  enterGameScreen();
+}
+
+function enterGameScreen() {
+  showScreen(null);
+  document.getElementById('hud').classList.remove('hidden');
+  if (deviceMode === 'mobile') {
+    document.getElementById('mobile-controls').classList.remove('hidden');
+  } else {
+    document.getElementById('mobile-controls').classList.add('hidden');
+  }
+  gameRunning = true;
+  lastFrame = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+// ==================== استقبال بيانات الشبكة والمزامنة ====================
+function handleNetworkData(senderId, data) {
+  if (data.type === 'lobby') {
+    renderLobbyList(data.peers);
+  } else if (data.type === 'start') {
+    players = data.players;
+    items.length = 0; items.push(...data.items);
+    npcs = data.npcs;
+    roundTime = 360;
+    copAttempts = 6;
+    if (walls.length === 0) buildOfficeMap();
+    enterGameScreen();
+  } else if (data.type === 'sync' && !isHost) {
+    roundTime = data.roundTime;
+    copAttempts = data.copAttempts;
+    npcs = data.npcs;
+    data.players.forEach(sp => {
+      if (sp.id !== myId) {
+        const localP = players.find(lp => lp.id === sp.id);
+        if (localP) Object.assign(localP, sp);
+      }
+    });
+  } else if (data.type === 'move') {
+    const p = players.find(pl => pl.id === data.id);
+    if (p && p.id !== myId) {
+      p.x = data.x; p.y = data.y;
+      p.appearance = data.appearance;
+      p.stealTimer = data.stealTimer;
+      p.exposed = data.exposed;
+    }
+    if (isHost) broadcast(data);
+  } else if (data.type === 'steal') {
+    const it = items.find(i => i.id === data.itemId);
+    if (it) { it.x = data.nx; it.y = data.ny; }
+    if (isHost) broadcast(data);
+  } else if (data.type === 'catch') {
+    applyCatchResult(data.targetId, data.isThief);
+    if (isHost) broadcast(data);
+  } else if (data.type === 'chat') {
+    const p = players.find(pl => pl.id === data.id);
+    if (p) { p.chatBubble = data.text; p.chatTimer = 3; }
+    if (isHost) broadcast(data);
+  } else if (data.type === 'gameover') {
+    showGameOver(data.title, data.desc);
+  }
+}
+
+// ==================== الإدخال والتحكم (كيبورد + موبايل) ====================
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+let mobileSprint = false;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!gameRunning) return;
+  if (e.code === 'KeyE') triggerPrimaryAction();
+  if (e.code === 'KeyG') triggerDisguise();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+let joyTouchId = null;
+
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoystick(t);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (let t of e.changedTouches) {
+    if (t.identifier === joyTouchId) updateJoystick(t);
+  }
+}, { passive: false });
+
+joyZone.addEventListener('touchend', e => {
+  for (let t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyTouchId = null;
+      joyVec = { x: 0, y: 0 };
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+});
+
+function updateJoystick(t) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = t.clientX - cx;
+  let dy = t.clientY - cy;
+  const maxR = rect.width / 2 - 20;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyVec = { x: dx / maxR, y: dy / maxR };
+}
+
+document.getElementById('btn-action').addEventListener('touchstart', e => { e.preventDefault(); triggerPrimaryAction(); });
+document.getElementById('btn-disguise').addEventListener('touchstart', e => { e.preventDefault(); triggerDisguise(); });
+const sprintBtn = document.getElementById('btn-sprint');
+sprintBtn.addEventListener('touchstart', e => { e.preventDefault(); mobileSprint = true; });
+sprintBtn.addEventListener('touchend', () => { mobileSprint = false; });
+
+// ==================== أفعال اللعب: السرقة، القبض، التمويه ====================
+function getMe() { return players.find(p => p.id === myId); }
+
+function getNearestTargetForCop(cop) {
+  let best = null;
+  let minD = 95;
+  const candidates = [
+    ...players.filter(p => p.id !== cop.id && p.role === 'thief'),
+    ...npcs
+  ];
+  for (const c of candidates) {
+    const d = Math.hypot(c.x - cop.x, c.y - cop.y);
+    if (d < minD) { minD = d; best = c; }
+  }
+  return best;
+}
+
+function triggerPrimaryAction() {
+  const me = getMe();
+  if (!me || !gameRunning) return;
+
+  if (me.role === 'thief') {
+    let nearest = null, minD = 80;
+    for (const it of items) {
+      const d = Math.hypot(it.x - me.x, it.y - me.y);
+      if (d < minD) { minD = d; nearest = it; }
+    }
+    if (nearest) {
+      playSound('steal');
+      me.stealTimer = 30;
+      me.exposed = false;
+      respawnItemFarFrom(nearest, me.x, me.y);
+      showToast('تمت السرقة! تم تجديد مؤقتك إلى 30 ثانية');
+      if (gameMode === 'online') {
+        broadcast({ type: 'steal', itemId: nearest.id, nx: nearest.x, ny: nearest.y });
+      }
+    }
+  } else if (me.role === 'cop') {
+    const target = getNearestTargetForCop(me);
+    if (!target) return;
+    const isThief = target.role === 'thief';
+    applyCatchResult(target.id, isThief);
+    if (gameMode === 'online') {
+      broadcast({ type: 'catch', targetId: target.id, isThief });
+    }
+  }
+}
+
+function applyCatchResult(targetId, isThief) {
+  playSound('catch');
+  if (isThief) {
+    const thief = players.find(p => p.id === targetId);
+    if (thief) {
+      thief.role = 'cop';
+      thief.exposed = false;
+      showToast('تم القبض على لص وتحويله إلى شرطي! 🚔');
+    }
+  } else {
+    copAttempts = Math.max(0, copAttempts - 1);
+    showToast(`خطأ! موظف بريء. المحاولات المتبقية: ${copAttempts}`);
+  }
+  checkWinConditions();
+}
+
+function triggerDisguise() {
+  const me = getMe();
+  if (!me || me.role !== 'thief') return;
+  let nearest = null, minD = 150;
+  for (const n of npcs) {
+    const d = Math.hypot(n.x - me.x, n.y - me.y);
+    if (d < minD) { minD = d; nearest = n; }
+  }
+  if (nearest) {
+    me.appearance = { ...nearest.appearance };
+    showToast('تم نسخ مظهر الموظف القريب! 🎭');
+  }
+}
+
+function sendQuickChat(text) {
+  const me = getMe();
+  if (!me) return;
+  me.chatBubble = text;
+  me.chatTimer = 3;
+  if (gameMode === 'online') broadcast({ type: 'chat', id: me.id, text });
+}
+
+// ==================== تحديث المنطق والذكاء الاصطناعي ====================
+function update(dt) {
+  roundTime -= dt;
+  if (roundTime <= 0) {
+    roundTime = 0;
+    endRound('فاز اللصوص! 🕵️💰', 'انتهت الدقائق الـ 6 وبقي لصوص أحرار في المكتب!');
+    return;
+  }
+
+  const me = getMe();
+  if (me) {
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (Math.hypot(joyVec.x, joyVec.y) > 0.1) { mx = joyVec.x; my = joyVec.y; }
+
+    const len = Math.hypot(mx, my);
+    if (len > 0) {
+      const sprint = keys['KeyF'] || mobileSprint;
+      const speed = sprint ? 290 : 185;
+      me.x += (mx / len) * speed * dt;
+      me.y += (my / len) * speed * dt;
+      resolveCollisions(me);
+    }
+
+    if (gameMode === 'online') {
+      broadcast({
+        type: 'move', id: me.id, x: me.x, y: me.y,
+        appearance: me.appearance, stealTimer: me.stealTimer, exposed: me.exposed
+      });
+    }
+  }
+
+  for (const p of players) {
+    if (p.chatTimer > 0) p.chatTimer -= dt;
+
+    if (p.role === 'thief') {
+      p.stealTimer -= dt;
+      if (p.stealTimer <= 0) {
+        p.stealTimer = 0;
+        if (!p.exposed) {
+          p.exposed = true;
+          if (p.id === myId || getMe()?.role === 'cop') playSound('alarm');
+          if (p.id === myId) showToast('⚠️ انتهى الوقت! مكانك مكشوف للشرطي الآن!');
+        }
+      }
+    }
+
+    if (p.isBot && isHost) updateBotAI(p, dt);
+  }
+
+  if (isHost) {
+    for (const n of npcs) {
+      n.timer -= dt;
+      if (n.timer <= 0) {
+        if (n.state === 'walk') {
+          n.state = 'work';
+          n.vx = 0; n.vy = 0;
+          n.timer = 2 + Math.random() * 4;
+        } else {
+          n.state = 'walk';
+          const ang = Math.random() * Math.PI * 2;
+          n.vx = Math.cos(ang) * 110;
+          n.vy = Math.sin(ang) * 110;
+          n.timer = 2 + Math.random() * 3;
+        }
+      }
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+      resolveCollisions(n);
+    }
+  }
+
+  if (gameMode === 'online' && isHost) {
+    broadcast({ type: 'sync', players, npcs, roundTime, copAttempts });
+  }
+
+  updateHUD();
+  checkWinConditions();
+}
+
+function updateBotAI(bot, dt) {
+  bot.aiTimer -= dt;
+  if (bot.role === 'thief') {
+    if (bot.stealTimer < 14) {
+      let nearest = items[0], minD = Infinity;
+      for (const it of items) {
+        const d = Math.hypot(it.x - bot.x, it.y - bot.y);
+        if (d < minD) { minD = d; nearest = it; }
+      }
+      if (nearest) {
+        bot.aiTargetX = nearest.x;
+        bot.aiTargetY = nearest.y;
+        if (minD < 65) {
+          bot.stealTimer = 30;
+          bot.exposed = false;
+          respawnItemFarFrom(nearest, bot.x, bot.y);
+          if (gameMode === 'online') broadcast({ type: 'steal', itemId: nearest.id, nx: nearest.x, ny: nearest.y });
+        }
+      }
+    } else if (bot.aiTimer <= 0) {
+      const z = zones[Math.floor(Math.random() * zones.length)];
+      bot.aiTargetX = z.x + (Math.random() - 0.5) * 300;
+      bot.aiTargetY = z.y + (Math.random() - 0.5) * 300;
+      bot.aiTimer = 3 + Math.random() * 3;
+    }
+  } else {
+    const exposedThief = players.find(p => p.role === 'thief' && p.exposed);
+    if (exposedThief) {
+      bot.aiTargetX = exposedThief.x;
+      bot.aiTargetY = exposedThief.y;
+    } else if (bot.aiTimer <= 0) {
+      const z = zones[Math.floor(Math.random() * zones.length)];
+      bot.aiTargetX = z.x + (Math.random() - 0.5) * 300;
+      bot.aiTargetY = z.y + (Math.random() - 0.5) * 300;
+      bot.aiTimer = 3;
+    }
+    const target = getNearestTargetForCop(bot);
+    if (target && target.role === 'thief' && Math.random() < 0.04) {
+      applyCatchResult(target.id, true);
+      if (gameMode === 'online') broadcast({ type: 'catch', targetId: target.id, isThief: true });
+    }
+  }
+
+  const dx = bot.aiTargetX - bot.x;
+  const dy = bot.aiTargetY - bot.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 15) {
+    bot.x += (dx / dist) * 165 * dt;
+    bot.y += (dy / dist) * 165 * dt;
+    resolveCollisions(bot);
+  }
+}
+
+function checkWinConditions() {
+  if (!gameRunning) return;
+  const remainingThieves = players.filter(p => p.role === 'thief').length;
+  if (remainingThieves === 0) {
+    endRound('فازت الشرطة! 🚔👮', 'تم القبض على جميع اللصوص بنجاح!');
+  } else if (copAttempts <= 0) {
+    endRound('فاز اللصوص! 🕵️🎉', 'استنفد الشرطي جميع محاولاته الـ 6!');
+  }
+}
+
+function endRound(title, desc) {
+  if (!gameRunning) return;
+  gameRunning = false;
+  if (gameMode === 'online' && isHost) broadcast({ type: 'gameover', title, desc });
+  showGameOver(title, desc);
+}
+
+function showGameOver(title, desc) {
+  gameRunning = false;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('mobile-controls').classList.add('hidden');
+  document.getElementById('winner-title').textContent = title;
+  document.getElementById('winner-desc').textContent = desc;
+  document.getElementById('rematch-btn').style.display = isHost ? 'block' : 'none';
+  showScreen('screen-gameover');
+}
+
+function requestRematch() {
+  if (gameMode === 'solo') startSolo();
+  else if (isHost) hostStartMatch();
+}
+
+function exitToMenu() {
+  leaveLobby();
+}
+
+function updateHUD() {
+  const me = getMe();
+  if (!me) return;
+  const mins = Math.floor(roundTime / 60).toString().padStart(2, '0');
+  const secs = Math.floor(roundTime % 60).toString().padStart(2, '0');
+  document.getElementById('hud-timer').textContent = `${mins}:${secs}`;
+
+  const roleBadge = document.getElementById('hud-role');
+  const stealBox = document.getElementById('steal-timer-box');
+  const actBtn = document.getElementById('btn-action');
+  const disgBtn = document.getElementById('btn-disguise');
+
+  if (me.role === 'cop') {
+    roleBadge.textContent = 'شرطي 👮';
+    roleBadge.className = 'badge role-cop';
+    stealBox.classList.add('hidden');
+    actBtn.textContent = 'قبض 🚔';
+    disgBtn.style.opacity = '0.35';
+  } else {
+    roleBadge.textContent = 'لص 🕵️';
+    roleBadge.className = 'badge role-thief';
+    stealBox.classList.remove('hidden');
+    document.getElementById('steal-sec').textContent = Math.ceil(me.stealTimer);
+    document.getElementById('steal-bar').style.width = `${(me.stealTimer / 30) * 100}%`;
+    document.getElementById('steal-bar').style.background = me.stealTimer < 8 ? '#ef4444' : '#22c55e';
+    actBtn.textContent = 'سرقة 💰';
+    disgBtn.style.opacity = '1';
+  }
+  document.getElementById('hud-extra').textContent = `محاولات الشرطي: ${copAttempts}`;
+}
+
+// ==================== الرسم والرسومات 60 FPS ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('minimap');
+const mCtx = miniCanvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function drawCharacter(ent, isCop, isMe, isExposed) {
+  ctx.save();
+  ctx.translate(ent.x, ent.y);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 18, 18, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = isCop ? '#1d4ed8' : ent.appearance.color;
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#0f172a';
+  ctx.stroke();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(0, -12, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isCop) {
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(-13, -24, 26, 8);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(0, -20, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    if (ent.appearance.hat === 'cap') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-11, -23, 22, 6);
+    } else if (ent.appearance.hat === 'beanie') {
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(0, -17, 11, Math.PI, 0); ctx.fill();
+    } else if (ent.appearance.hat === 'fedora') {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-15, -21, 30, 4);
+    }
+    if (ent.appearance.glasses) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-9, -14, 7, 4);
+      ctx.fillRect(2, -14, 7, 4);
+    }
+  }
+
+  if (isMe) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.lineTo(-9, -48);
+    ctx.lineTo(9, -48);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (isExposed) {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 30 + Math.sin(performance.now() * 0.01) * 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (ent.chatTimer > 0 && ent.chatBubble) {
+    ctx.font = 'bold 15px sans-serif';
+    const w = ctx.measureText(ent.chatBubble).width + 18;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -74, w, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.fillText(ent.chatBubble, 0, -56);
+  }
+
+  ctx.restore();
+}
+
+function draw() {
+  const me = getMe() || players[0];
+  if (!me) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  const camX = canvas.width / 2 - me.x;
+  const camY = canvas.height / 2 - me.y;
+  ctx.translate(camX, camY);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1;
+  const startGridX = Math.floor((me.x - canvas.width) / 120) * 120;
+  const endGridX = me.x + canvas.width;
+  const startGridY = Math.floor((me.y - canvas.height) / 120) * 120;
+  const endGridY = me.y + canvas.height;
+  for (let gx = Math.max(0, startGridX); gx <= Math.min(MAP_SIZE, endGridX); gx += 120) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, MAP_SIZE); ctx.stroke();
+  }
+  for (let gy = Math.max(0, startGridY); gy <= Math.min(MAP_SIZE, endGridY); gy += 120) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(MAP_SIZE, gy); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#334155';
+  for (const w of walls) ctx.fillRect(w.x, w.y, w.w, w.h);
+
+  for (const f of furniture) {
+    ctx.fillStyle = f.color;
+    ctx.fillRect(f.x, f.y, f.w, f.h);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(f.x, f.y, f.w, f.h);
+    if (f.type === 'desk') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(f.x + 20, f.y + 12, 36, 18);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(f.x + 23, f.y + 15, 30, 12);
+    }
+  }
+
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const it of items) {
+    ctx.fillText(it.icon, it.x, it.y);
+  }
+
+  for (const n of npcs) drawCharacter(n, false, false, false);
+  for (const p of players) drawCharacter(p, p.role === 'cop', p.id === myId, p.exposed);
+
+  if (me.role === 'cop') {
+    const lock = getNearestTargetForCop(me);
+    if (lock) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(lock.x, lock.y, 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  ctx.restore();
+  drawMinimap(me);
+}
+
+function drawMinimap(me) {
+  mCtx.clearRect(0, 0, 140, 140);
+  const scale = 140 / MAP_SIZE;
+
+  mCtx.fillStyle = '#64748b';
+  for (const w of walls) {
+    mCtx.fillRect(w.x * scale, w.y * scale, Math.max(1, w.w * scale), Math.max(1, w.h * scale));
+  }
+
+  for (const p of players) {
+    if (p.role === 'thief' && p.exposed) {
+      mCtx.fillStyle = '#ef4444';
+      mCtx.beginPath();
+      mCtx.arc(p.x * scale, p.y * scale, 4.5, 0, Math.PI * 2);
+      mCtx.fill();
+    }
+  }
+
+  mCtx.fillStyle = '#38bdf8';
+  mCtx.beginPath();
+  mCtx.arc(me.x * scale, me.y * scale, 4, 0, Math.PI * 2);
+  mCtx.fill();
+}
+
+function gameLoop(now) {
+  if (!gameRunning) return;
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
